@@ -1,6 +1,6 @@
-# Wine & Sake Fridge (+ Whiskey and Bourbon shelves) and Sunshine Wine Club: notes for Claude
+# Wine & Sake Fridge (+ Whiskey and Bourbon shelves), Sunshine Wine Club, and Spice Shelves: notes for Claude
 
-Chad and Nadia's two wine apps; the fridge page also has Whiskey and Bourbon tabs. Read this before adding bottles, changing a page, or touching the data.
+Chad and Nadia's home inventory apps: the fridge page (with Whiskey and Bourbon tabs), the wine club page, and the spice page. Read this before adding bottles, changing a page, or touching the data.
 
 ## Architecture (same pattern as Movie Months and Two Spins)
 
@@ -9,7 +9,8 @@ Chad and Nadia's two wine apps; the fridge page also has Whiskey and Bourbon tab
 | App repo (public, GitHub Pages) | `clwesterl/fridge`, served at https://clwesterl.github.io/fridge/ |
 | Fridge page | `index.html`: tabs In the fridge (6 × 3 fridge map + bottle cards), Finished, Whiskey (distillery map + whiskey cards, no slots), and Bourbon (American whiskey cards grouped by brand, no map yet). Hash routes `#fridge` `#finished` `#whiskey` `#bourbon` |
 | Club page | `club.html`, Sunshine Wine Club monthly pickups |
-| Data repo (private) | `clwesterl/fridge-data`: `fridge.json` (wine and whiskey), `club.json`, `labels/*.jpg`, `cards/*.jpg` |
+| Spices page | `spices.html`: the spice cabinet, one section per shelf (Middle, Lower), linked from the fridge page's top bar |
+| Data repo (private) | `clwesterl/fridge-data`: `fridge.json` (wine and whiskey), `club.json`, `spices.json`, `labels/*.jpg`, `cards/*.jpg` |
 | Maps | Leaflet 1.9.4 vendored in `vendor/leaflet/` (official release zip; loaded only when the Whiskey tab or its sheet opens). Tiles: OpenStreetMap's standard tiles (`tile.openstreetmap.org`, no key; follow its tile usage policy: keep the attribution, no pre-fetching, no restrictive Referrer-Policy), muted with a CSS filter and inverted for dark mode. CARTO's basemaps were used first but have required an API key since Sept 25, 2026. Distillery search in the sheet: OpenStreetMap Nominatim, only when someone taps Find |
 
 - Single-file HTML/CSS/JS, no build step. Both pages read and write the data repo through the **GitHub Contents
@@ -130,6 +131,21 @@ is labeled with its distillery and the legend chips filter (tap Islay → only I
   appellation, region, country, color, nose[], palate[], pairings[], facts[], notes, status, openedOn,
   finishedOn, buyAgain}`. `notes` is the full card text; `status` is `rack` | `opened` | `finished`.
 
+### `spices.json`
+
+```json
+{"version": 1, "spices": {"<id>": {"name": "Saffron, Spain, Superior", "brand": "Penzeys", "shelf": "lower", "note": "", "addedOn": "", "createdAt": "ISO", "updatedAt": "ISO"}}}
+```
+
+- One entry per jar (two jars of the same spice are two entries; tell them apart with `note`, e.g. "1.1 oz jar").
+  Id `sp-<slug(name)>-<4 random>`.
+- `shelf`: `middle` | `lower` (top to bottom; `SHELVES` in `spices.html` lists them, add a row there for a new shelf).
+- `name` as the label words it (Penzeys style "Onion, Granulated White"); `brand` the maker. For Burlap & Barrel
+  collabs (Razza, Sohla + Ham, Root) the brand is Burlap & Barrel and the collab goes in `note`.
+- `addedOn`: `""` for jars entered in the initial setup (Dec 2026, "on the shelf before the app"); `YYYY-MM-DD`
+  (America/Phoenix) for anything added after. The page stamps today when someone adds a jar.
+- No photos, ratings or statuses. Remove deletes the entry (with Undo).
+
 JSON formatting: one-space indent, UTF-8 unescaped (what the pages write). From Python:
 `json.dump(doc, f, ensure_ascii=False, indent=1)`. Keep it the same so diffs stay readable.
 
@@ -171,6 +187,15 @@ Same steps, with these differences:
 Club wines going into the fridge reuse the club card's notes: `source: "club"`,
 `sourceNote: "Notes from the Sunshine Wine Club card, <Month YYYY>"`.
 
+## Adding spices from shelf photos
+
+Chad sends several photos per shelf because jars hide each other. Merge them: count each physical jar once even if
+it appears in two photos (match by position and neighbours), but keep real duplicates (two jars of granulated onion
+in different sizes). Zoom into crops to read partial labels. Add only jars whose spice you can read; list the rest in
+the reply as **flagged** (what's visible, where it sits) so Chad can add them himself. Initial setup uses
+`addedOn ""`; later additions get today's date. Commit `Claude: add <n> spices to the <shelf> shelf`. Reply with the
+count per brand, the flagged list, and anything uncertain (partly hidden variety, unreadable brand).
+
 ## Adding a club month
 
 Transcribe the card exactly (rejoin words split at line breaks, keep accents and curly apostrophes). Save the
@@ -187,7 +212,7 @@ those bottles also go in the fridge, add them to `fridge.json` too.
   For the Whiskey tab it injects a dozen test whiskies in memory (real data untouched), serves a blank map tile from
   `tools/tile.png` and a fake Nominatim answer, and exercises the region filter, pin taps, level, rating,
   finish, and the add sheet's distillery finder.
-- Keep the two pages' GitHub layer in sync (`ghGetJSON`, `ghPut`, `commit`/`drain`, the localStorage keys).
+- Keep the three pages' GitHub layer in sync (`ghGetJSON`, `ghPut`, `commit`/`drain`, the localStorage keys).
 - Lessons already learned: a generic class like `empty` collided with `.slot.empty` and stretched the map (slots
   are now `.vacant`); a % width plus `aspect-ratio` inside grid/flex gives bad heights; decode base64 with
   `TextDecoder`, never bare `atob`, or accented names break; and read UTC ISO timestamps as dates through

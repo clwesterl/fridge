@@ -241,8 +241,46 @@ const server = http.createServer((req, res) => {
     await report('whiskey-phone', errs, p);
     await ctx.close();
   }
+  // 8. spices page: desktop light (search, cabinet jar, move, add, remove), phone dark
+  if(fs.existsSync(path.join(pagesDir, 'spices.html'))){
+    const {p, errs, ctx} = await newPage(1280, 1200, 'light', true);
+    await p.goto(base + 'spices.html');
+    await p.waitForSelector('.sp');
+    console.log('spices:', await p.locator('.sp').count(), 'jars in cabinet', await p.locator('.jar').count(), '| summary:', await p.locator('#summary').innerText());
+    await p.screenshot({path:outDir + '/spices-desktop.png', fullPage:true});
+    await p.fill('#q', 'onion');
+    await p.waitForTimeout(200);
+    console.log('search onion:', await p.locator('.sp').count(), 'lit jars', await p.locator('.jar.lit').count());
+    await p.screenshot({path:outDir + '/spices-search.png'});
+    await p.fill('#q', '');
+    await p.locator('.jar').nth(3).click();
+    await p.waitForTimeout(300);
+    const opened = await p.locator('.sp.open .sp-name').innerText();
+    await p.click('.sp.open [data-act="move"]');
+    await p.waitForTimeout(400);
+    console.log('moved', opened, '→ middle count', await p.locator('.shelfsec').first().locator('.sp').count());
+    await p.click('#addBtn');
+    await p.fill('#fName', 'Smoked Paprika'); await p.fill('#fBrand', 'Penzeys');
+    await p.click('#fShelf [data-shelf="middle"]');
+    await p.click('#fSave');
+    await p.waitForTimeout(500);
+    console.log('added open:', await p.locator('.sp.open .sp-name').innerText(), '| badge:', await p.locator('.sp.open .sp-added').innerText().catch(() => 'none'));
+    await p.click('.sp.open [data-act="remove"]'); await p.click('.sp.open [data-act="remove"]');
+    await p.waitForTimeout(400);
+    console.log('after remove:', await p.locator('.sp').count());
+    await report('spices-desktop', errs, p);
+    await ctx.close();
+    const ph = await newPage(400, 1600, 'dark', true);
+    await ph.p.goto(base + 'spices.html');
+    await ph.p.waitForSelector('.sp');
+    await ph.p.locator('.sp-head').first().click();
+    await ph.p.waitForTimeout(300);
+    await ph.p.screenshot({path:outDir + '/spices-phone-dark.png', fullPage:true});
+    await report('spices-phone', ph.errs, ph.p);
+    await ph.ctx.close();
+  }
   console.log('writes:', puts);
-  for(const [k, v] of mem){ if(k.endsWith('.json')){ const d = JSON.parse(v.toString()); console.log(k, 'bottles:', Object.keys(d.bottles || {}).length, 'spiritBottles:', Object.keys(d.spiritBottles || {}).length, 'tastings:', JSON.stringify(d.tastings), 'spiritTastings:', JSON.stringify(d.spiritTastings)); } }
+  for(const [k, v] of mem){ if(k.endsWith('.json')){ const d = JSON.parse(v.toString()); if(d.spices){ console.log(k, 'spices:', Object.keys(d.spices).length); continue; } console.log(k, 'bottles:', Object.keys(d.bottles || {}).length, 'spiritBottles:', Object.keys(d.spiritBottles || {}).length, 'tastings:', JSON.stringify(d.tastings), 'spiritTastings:', JSON.stringify(d.spiritTastings)); } }
   const fin = mem.get('fridge.json') && JSON.parse(mem.get('fridge.json').toString());
   if(fin){ const added = Object.entries(fin.spiritBottles || {}).find(([id]) => id.includes('test-distillery')); console.log('added whiskey:', JSON.stringify(added), JSON.stringify(fin.spirits['test-distillery-12-year-old'])); }
   await browser.close(); server.close();
