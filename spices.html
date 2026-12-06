@@ -248,8 +248,8 @@ mark{background:transparent;color:inherit;text-decoration:underline;text-decorat
   const PEOPLE = {chad:'Chad', nadia:'Nadia'};
   const DATA_PATH = 'spices.json';
   const EMPTY = {version:1, spices:{}};
-  // Shelves: the cabinet top to bottom, then the stove. Add a row here to add a shelf.
-  const SHELVES = [['middle', 'Middle'], ['lower', 'Lower'], ['stove', 'Stove']];
+  // Shelves: the cabinet top to bottom, then left of the stove, then the stove. Add a row here to add a shelf.
+  const SHELVES = [['middle', 'Middle'], ['lower', 'Lower'], ['stove-left', 'Stove Left'], ['stove', 'Stove']];
   const DEFAULT_SHELF = 'lower';
   const shelfName = k => (SHELVES.find(s => s[0] === k) || [k, k || 'Other'])[1];
   const LS = {token:'fridge_token', owner:'fridge_owner', repo:'fridge_repo', person:'fridge_person', view:'spice_view'};
