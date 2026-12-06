@@ -15,8 +15,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=DM+Mono:wght@400;500&family=Work+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: one centered column (max 1100px). Masthead with a little cabinet (one row of jars per shelf, top shelf
-   first), a sticky filter bar, then one section per shelf with a 3-up grid of jars (1-up on phones). */
+/* Layout: one centered column (max 1100px). Masthead with a little cabinet (one row of jars per shelf: the cabinet's
+   shelves top first, then the stove), a sticky filter bar, then one section per shelf with a 3-up grid of jars
+   (1-up on phones). */
 :root{
   --bg:#FAF7F8;
   --surface:#FFFFFF;
@@ -184,7 +185,7 @@ mark{background:transparent;color:inherit;text-decoration:underline;text-decorat
 <header class="mast wrap">
   <h1>Spice <em>Shelves</em></h1>
   <p class="summary" id="summary">Loading the spices…</p>
-  <div class="cabinet" id="cabinet" aria-label="The shelves, top to bottom"></div>
+  <div class="cabinet" id="cabinet" aria-label="The shelves"></div>
 </header>
 
 <div class="bar" id="bar">
@@ -247,8 +248,9 @@ mark{background:transparent;color:inherit;text-decoration:underline;text-decorat
   const PEOPLE = {chad:'Chad', nadia:'Nadia'};
   const DATA_PATH = 'spices.json';
   const EMPTY = {version:1, spices:{}};
-  // Shelves, top to bottom. Add a row here to add a shelf.
-  const SHELVES = [['middle', 'Middle'], ['lower', 'Lower']];
+  // Shelves: the cabinet top to bottom, then the stove. Add a row here to add a shelf.
+  const SHELVES = [['middle', 'Middle'], ['lower', 'Lower'], ['stove', 'Stove']];
+  const DEFAULT_SHELF = 'lower';
   const shelfName = k => (SHELVES.find(s => s[0] === k) || [k, k || 'Other'])[1];
   const LS = {token:'fridge_token', owner:'fridge_owner', repo:'fridge_repo', person:'fridge_person', view:'spice_view'};
   function cfgGet(k, d){ try{ const v = localStorage.getItem(LS[k] || k); return v == null || v === '' ? d : v; }catch(e){ return d; } }
@@ -545,7 +547,7 @@ mark{background:transparent;color:inherit;text-decoration:underline;text-decorat
     if(!canEdit()) return;
     F.mode = mode; F.id = id || null;
     const s = id ? S.spices.get(id) : null;
-    F.shelf = s ? s.shelf : (S.f.shelf !== 'all' ? S.f.shelf : SHELVES[SHELVES.length - 1][0]);
+    F.shelf = s ? s.shelf : (S.f.shelf !== 'all' ? S.f.shelf : DEFAULT_SHELF);
     fld('fName').value = s ? s.name || '' : '';
     fld('fBrand').value = s ? s.brand || '' : '';
     fld('fNote').value = s ? s.note || '' : '';

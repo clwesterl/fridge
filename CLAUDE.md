@@ -9,7 +9,7 @@ Chad and Nadia's home inventory apps: the fridge page (with Whiskey and Bourbon 
 | App repo (public, GitHub Pages) | `clwesterl/fridge`, served at https://clwesterl.github.io/fridge/ |
 | Fridge page | `index.html`: tabs In the fridge (6 × 3 fridge map + bottle cards), Finished, Whiskey (distillery map + whiskey cards, no slots), and Bourbon (American whiskey cards grouped by brand, no map yet). Hash routes `#fridge` `#finished` `#whiskey` `#bourbon` |
 | Club page | `club.html`, Sunshine Wine Club monthly pickups |
-| Spices page | `spices.html`: the spice cabinet, one section per shelf (Middle, Lower), linked from the fridge page's top bar |
+| Spices page | `spices.html`: the spices, one section per shelf (cabinet Middle and Lower, then Stove, the jars by the stove), linked from the fridge page's top bar |
 | Data repo (private) | `clwesterl/fridge-data`: `fridge.json` (wine and whiskey), `club.json`, `spices.json`, `labels/*.jpg`, `cards/*.jpg` |
 | Maps | Leaflet 1.9.4 vendored in `vendor/leaflet/` (official release zip; loaded only when the Whiskey tab or its sheet opens). Tiles: OpenStreetMap's standard tiles (`tile.openstreetmap.org`, no key; follow its tile usage policy: keep the attribution, no pre-fetching, no restrictive Referrer-Policy), muted with a CSS filter and inverted for dark mode. CARTO's basemaps were used first but have required an API key since Sept 25, 2026. Distillery search in the sheet: OpenStreetMap Nominatim, only when someone taps Find |
 
@@ -139,10 +139,11 @@ is labeled with its distillery and the legend chips filter (tap Islay → only I
 
 - One entry per jar (two jars of the same spice are two entries; tell them apart with `note`, e.g. "1.1 oz jar").
   Id `sp-<slug(name)>-<4 random>`.
-- `shelf`: `middle` | `lower` (top to bottom; `SHELVES` in `spices.html` lists them, add a row there for a new shelf).
+- `shelf`: `middle` | `lower` (the cabinet, top to bottom) | `stove` (by the stove). `SHELVES` in `spices.html` lists
+  them in display order; add a row there for a new shelf. New jars default to `lower` (`DEFAULT_SHELF`).
 - `name` as the label words it (Penzeys style "Onion, Granulated White"); `brand` the maker. For Burlap & Barrel
   collabs (Razza, Sohla + Ham, Root) the brand is Burlap & Barrel and the collab goes in `note`.
-- `addedOn`: `""` for jars entered in the initial setup (Dec 2026, "on the shelf before the app"); `YYYY-MM-DD`
+- `addedOn`: `""` for jars entered in the initial setup (Dec 2026: lower, middle and stove shelves, "on the shelf before the app"); `YYYY-MM-DD`
   (America/Phoenix) for anything added after. The page stamps today when someone adds a jar.
 - No photos, ratings or statuses. Remove deletes the entry (with Undo).
 
