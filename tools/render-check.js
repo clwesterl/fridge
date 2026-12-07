@@ -102,7 +102,7 @@ const server = http.createServer((req, res) => {
     await p.waitForTimeout(300);
     await p.click('.item.open [data-act="finish"]');
     await p.waitForTimeout(500);
-    await p.click('#tab-finished');
+    await p.click('#wineTabs [data-view="finished"]');
     await p.waitForSelector('[data-act="ftoggle"]');
     await p.click('[data-act="ftoggle"]');
     await p.waitForTimeout(500);
@@ -219,7 +219,7 @@ const server = http.createServer((req, res) => {
     await p.click('#addBtn');
     console.log('bourbon sheet: kind', await p.inputValue('#wKind'), 'finder hidden', !(await p.locator('#wFind').isVisible()));
     await p.click('[data-wclose] >> nth=0');
-    await p.click('#tab-whiskey');
+    await p.click('#apptabs [data-view="whiskey"]');
     await p.waitForSelector('#wmap path.pin');
     await p.waitForTimeout(700);
     await p.screenshot({path:outDir + '/whiskey-phone-dark.png', fullPage:true});
@@ -278,6 +278,45 @@ const server = http.createServer((req, res) => {
     await ph.p.screenshot({path:outDir + '/spices-phone-dark.png', fullPage:true});
     await report('spices-phone', ph.errs, ph.p);
     await ph.ctx.close();
+  }
+  // 9. the tabs: the same app tabs on every page, and the links between pages land on the right view
+  {
+    const strip = f => { const m = fs.readFileSync(path.join(pagesDir, f), 'utf8').match(/<div class="apptabs"[\s\S]*?<\/div>/); return m ? m[0].replace(/ aria-current="page"/g, '') : 'missing'; };
+    const navs = ['index.html', 'club.html', 'spices.html'].map(strip);
+    const subs = ['index.html', 'club.html'].map(f => { const m = fs.readFileSync(path.join(pagesDir, f), 'utf8').match(/<nav class="tabs" id="wineTabs"[\s\S]*?<\/nav>/); return m ? m[0].replace(/ aria-current="page"/g, '') : 'missing'; });
+    console.log('app tabs identical on all pages:', navs.every(n => n === navs[0] && n !== 'missing'), '| wine subtabs identical:', subs[0] === subs[1] && subs[0] !== 'missing');
+    const cur = p => p.evaluate(() => [...document.querySelectorAll('#apptabs a[aria-current], #wineTabs:not([hidden]) a[aria-current]')].map(a => a.textContent.trim().replace(/\s+/g, ' ')).join(' > '));
+    const {p, errs, ctx} = await newPage(1280, 900, 'light', true);
+    await p.goto(base + 'index.html');
+    await p.waitForSelector('.slot.full');
+    const steps = [];
+    steps.push('index: ' + await cur(p));
+    await p.click('#wineTabs [data-view="club"]'); await p.waitForSelector('.wine');
+    steps.push(p.url().split('/').pop() + ': ' + await cur(p));
+    await p.screenshot({path:outDir + '/tabs-club-desktop.png'});
+    await p.click('#wineTabs [data-view="finished"]'); await p.waitForSelector('[data-act="ftoggle"]');
+    steps.push(p.url().split('/').pop() + ': ' + await cur(p));
+    await p.click('#apptabs [data-view="bourbon"]'); await p.waitForTimeout(300);
+    steps.push(p.url().split('/').pop() + ': ' + await cur(p) + (await p.locator('#wineTabs').isVisible() ? ' (wine subtabs showing!)' : ''));
+    await p.screenshot({path:outDir + '/tabs-bourbon-desktop.png'});
+    await p.click('#apptabs [data-view="wine"]'); await p.waitForTimeout(300);
+    steps.push('Wine again → ' + p.url().split('/').pop() + ': ' + await cur(p));
+    await p.click('#apptabs [data-app="spices"]'); await p.waitForSelector('.sp');
+    steps.push(p.url().split('/').pop() + ': ' + await cur(p));
+    await p.click('#apptabs [data-app="whiskey"]'); await p.waitForTimeout(600);
+    steps.push(p.url().split('/').pop() + ': ' + await cur(p));
+    console.log('tab walk:\n  ' + steps.join('\n  '));
+    await report('tabs-desktop', errs, p);
+    await ctx.close();
+    for(const [w, scheme] of [[375, 'light'], [390, 'dark']]){
+      const ph = await newPage(w, 700, scheme, true);
+      for(const pg of ['index.html', 'club.html', 'spices.html']){
+        await ph.p.goto(base + pg); await ph.p.waitForTimeout(900);
+        await ph.p.screenshot({path:outDir + `/tabs-${pg.replace('.html', '')}-${w}-${scheme}.png`});
+        await report(`tabs-${pg}-${w}`, ph.errs, ph.p);
+      }
+      await ph.ctx.close();
+    }
   }
   console.log('writes:', puts);
   for(const [k, v] of mem){ if(k.endsWith('.json')){ const d = JSON.parse(v.toString()); if(d.spices){ console.log(k, 'spices:', Object.keys(d.spices).length); continue; } console.log(k, 'bottles:', Object.keys(d.bottles || {}).length, 'spiritBottles:', Object.keys(d.spiritBottles || {}).length, 'tastings:', JSON.stringify(d.tastings), 'spiritTastings:', JSON.stringify(d.spiritTastings)); } }

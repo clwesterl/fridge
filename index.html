@@ -78,10 +78,14 @@ a{color:var(--accent)}
 
 /* Header */
 .topnav{display:flex;justify-content:flex-end;align-items:center;gap:6px;padding-top:14px;min-height:46px}
-.navlink{font-size:13.5px;font-weight:500;text-decoration:none;padding:6px 10px;border-radius:8px;margin-right:auto}
-.navlink:hover{background:var(--accent-soft)}
-.navlinks{margin-right:auto;display:flex;flex-wrap:wrap;gap:0 2px}
-.navlinks .navlink{margin-right:0}
+/* App tabs: the same four on every page (Wine, Whiskey, Bourbon, Spices). Keep this block and the #apptabs markup
+   the same on index.html, club.html and spices.html (the checker compares them). */
+.apptabs{display:flex;gap:2px;margin-right:auto;padding:3px;border-radius:11px;background:var(--sunk)}
+.apptabs a{font-size:13.5px;font-weight:500;line-height:1.3;text-decoration:none;color:var(--muted);padding:5px 11px;border-radius:8px;white-space:nowrap}
+.apptabs a:hover{color:var(--ink)}
+.apptabs a[aria-current="page"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(42,26,33,.06)}
+@media (prefers-color-scheme:dark){ .apptabs a[aria-current="page"]{background:var(--line);box-shadow:none} }
+@media (max-width:400px){ .apptabs a{padding:5px 8px;font-size:13px} }
 .iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:9px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
 .iconbtn:hover{color:var(--ink);border-color:var(--muted)}
 .iconbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -91,14 +95,19 @@ h1{margin:0;font:500 clamp(32px,5.5vw,52px)/1.05 var(--display);letter-spacing:-
 h1 em{font-style:italic;color:var(--accent)}
 .summary{margin:10px 0 0;color:var(--muted);font-variant-numeric:tabular-nums}
 .summary b{color:var(--ink);font-weight:600}
+/* Wine subtabs, on the fridge page and the club page: In the fridge, Finished, Sunshine Wine Club (keep in sync) */
 .tabbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;border-bottom:1px solid var(--line)}
 .tabs{display:flex;gap:22px}
-.tab .cap1{text-transform:none}
-@media (max-width:520px){ .tabs{gap:16px} .tab .long{display:none} .tab .cap1{text-transform:uppercase} }
-.tab{border:0;background:none;padding:10px 0 11px;font-size:15px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;gap:8px;align-items:baseline}
+.tab{text-decoration:none;padding:10px 0 11px;font-size:15px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;gap:8px;align-items:baseline}
+.tab:hover{color:var(--ink)}
 .tab .n{font:500 12px/1 var(--mono)}
-.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
-.addbtn{margin-bottom:8px}
+.tab .cap1{text-transform:none}
+.tab[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+@media (max-width:520px){ .tabs{gap:16px} .tab .long{display:none} .tab .cap1{text-transform:uppercase} }
+/* Whiskey and Bourbon put On the shelf / Finished in the same row, as buttons */
+button.tab{border:0;border-bottom:2px solid transparent;background:none}
+.tab[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.addbtn{margin-bottom:8px;margin-left:auto}
 
 /* Buttons */
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:7px 13px;font-size:13.5px;font-weight:500;display:inline-flex;align-items:center;gap:6px;line-height:1.2;text-decoration:none;color:var(--ink)}
@@ -419,7 +428,12 @@ path.pin.dim{opacity:.22}
 <body>
 
 <nav class="topnav wrap" aria-label="App">
-  <span class="navlinks"><a class="navlink" href="club.html">Sunshine Wine Club →</a><a class="navlink" href="spices.html">Spices →</a></span>
+  <div class="apptabs" id="apptabs">
+    <a href="index.html#fridge" data-app="wine" data-view="wine" aria-current="page">Wine</a>
+    <a href="index.html#whiskey" data-app="whiskey" data-view="whiskey">Whiskey</a>
+    <a href="index.html#bourbon" data-app="bourbon" data-view="bourbon">Bourbon</a>
+    <a href="spices.html" data-app="spices">Spices</a>
+  </div>
   <button type="button" class="iconbtn" id="refreshBtn" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
   <button type="button" class="iconbtn" id="settingsBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </nav>
@@ -428,12 +442,12 @@ path.pin.dim{opacity:.22}
   <h1 id="title">Wine &amp; Sake <em>Fridge</em></h1>
   <p class="summary" id="summary">Loading…</p>
   <div class="tabbar" id="tabbar">
-    <div class="tabs" role="tablist" aria-label="Views">
-      <button type="button" class="tab" role="tab" id="tab-fridge" data-view="fridge" aria-selected="true"><span><span class="long">In the </span><span class="cap1">f</span>ridge</span> <span class="n" id="nFridge"></span></button>
-      <button type="button" class="tab" role="tab" id="tab-finished" data-view="finished" aria-selected="false">Finished <span class="n" id="nFinished"></span></button>
-      <button type="button" class="tab" role="tab" id="tab-whiskey" data-view="whiskey" aria-selected="false">Whiskey <span class="n" id="nWhiskey"></span></button>
-      <button type="button" class="tab" role="tab" id="tab-bourbon" data-view="bourbon" aria-selected="false">Bourbon <span class="n" id="nBourbon"></span></button>
-    </div>
+    <nav class="tabs" id="wineTabs" aria-label="Wine">
+      <a class="tab" href="index.html#fridge" data-view="fridge" aria-current="page"><span><span class="long">In the </span><span class="cap1">f</span>ridge</span> <span class="n" id="nFridge"></span></a>
+      <a class="tab" href="index.html#finished" data-view="finished">Finished <span class="n" id="nFinished"></span></a>
+      <a class="tab" href="club.html" data-view="club"><span><span class="long">Sunshine </span>Wine Club</span> <span class="n" id="nClub"></span></a>
+    </nav>
+    <div class="tabs" id="wSub" role="group" aria-label="Show" hidden></div>
     <button type="button" class="btn primary addbtn" id="addBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a bottle</button>
   </div>
 </header>
@@ -455,7 +469,6 @@ path.pin.dim{opacity:.22}
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="q" type="search" placeholder="Search bottles, grapes, places or foods" autocomplete="off" aria-label="Search">
       </label>
-      <div class="seg" id="wSub" role="group" aria-label="Show" hidden></div>
       <div class="chips" id="wKinds" role="group" aria-label="Kind" hidden></div>
       <div class="chips" id="typeChips" role="group" aria-label="Type"></div>
       <label class="sortsel" for="country" id="countryWrap" hidden>Country
@@ -623,6 +636,12 @@ path.pin.dim{opacity:.22}
   const LS = {token:'fridge_token', owner:'fridge_owner', repo:'fridge_repo', person:'fridge_person', view:'fridge_view'};
   const BORROW = ['mm_token', 'twospins_token'];   // tokens other apps on this site may already hold
   function cfgGet(k, d){ try{ const v = localStorage.getItem(LS[k] || k); return v == null || v === '' ? d : v; }catch(e){ return d; } }
+  // Counts on the Wine subtabs. Each page saves its own after loading, so the club page can show the fridge's and back.
+  function navCounts(mine){
+    let c = {}; try{ c = JSON.parse(localStorage.getItem('fridge_counts') || '{}') || {}; }catch(e){}
+    if(mine && Object.keys(mine).some(k => c[k] !== mine[k])){ Object.assign(c, mine); try{ localStorage.setItem('fridge_counts', JSON.stringify(c)); }catch(e){} }
+    return c;
+  }
   function cfgSet(k, v){ try{ if(v == null || v === '') localStorage.removeItem(LS[k] || k); else localStorage.setItem(LS[k] || k, v); }catch(e){} }
   const gh = () => ({token:cfgGet('token',''), owner:cfgGet('owner','clwesterl'), repo:cfgGet('repo','fridge-data')});
 
@@ -839,11 +858,15 @@ path.pin.dim{opacity:.22}
       sm.innerHTML = `<b>${shelf.length}</b> ${shelf.length === 1 ? 'bottle' : 'bottles'} on the shelf` + (shelf.length ? ` · <b>${open}</b> open · ` + (bv ? `<b>${brands}</b> ${brands === 1 ? 'brand' : 'brands'}` : `<b>${dist}</b> ${dist === 1 ? 'distillery' : 'distilleries'} on the map`) : '') + ` · <b>${wfin}</b> finished`;
     }
     else sm.innerHTML = `<b>${fb.length}</b> ${fb.length === 1 ? 'bottle' : 'bottles'} in the fridge · <b>${filled}</b> of 18 slots filled` + (loose ? ` · <b>${loose}</b> not in a slot` : '') + ` · <b>${finTotal}</b> finished`;
+    const nc = navCounts(ready ? {fridge:fb.length, finished:fin.size} : null);
     $('#nFridge').textContent = ready ? fb.length : '';
     $('#nFinished').textContent = ready ? fin.size : '';
-    $('#nWhiskey').textContent = ready && tabHas('whiskey') ? shelfIn('whiskey').length : '';
-    $('#nBourbon').textContent = ready && tabHas('bourbon') ? shelfIn('bourbon').length : '';
-    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.view === S.view)));
+    $('#nClub').textContent = nc.club ?? '';
+    if(!wv) S.lastWine = S.view;
+    const app = wv ? S.view : 'wine';
+    document.querySelectorAll('#apptabs a').forEach(a => a.dataset.app === app ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    document.querySelectorAll('#wineTabs a').forEach(a => a.dataset.view === S.view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    $('#wineTabs').hidden = wv;
     $('#tabbar').hidden = !ready;
     $('#toolbar').hidden = !ready || (wv && !tabHas(S.view));
     $('#addBtn').hidden = !canEdit();
@@ -1355,7 +1378,7 @@ path.pin.dim{opacity:.22}
     if(!on || S.view !== 'whiskey'){ $('#wLegend').innerHTML = ''; $('#wmapFoot').textContent = ''; }
     if(!on) return;
     const nShelf = shelfIn(S.view).length, nFin = finishedIn(S.view).size;
-    $('#wSub').innerHTML = [['shelf', 'On the shelf', nShelf], ['finished', 'Finished', nFin]].map(([v, l, n]) => `<button type="button" data-wsub="${v}" aria-pressed="${S.wv === v}">${l} <span class="n">${n}</span></button>`).join('');
+    $('#wSub').innerHTML = [['shelf', 'On the shelf', nShelf], ['finished', 'Finished', nFin]].map(([v, l, n]) => `<button type="button" class="tab" data-wsub="${v}" aria-pressed="${S.wv === v}">${l} <span class="n">${n}</span></button>`).join('');
     const items = wItems();
     const kc = {};
     items.forEach(x => { const k = kindOf(x.sp); kc[k] = (kc[k] || 0) + 1; });
@@ -2102,13 +2125,21 @@ path.pin.dim{opacity:.22}
 
   /* ================= events ================= */
   function setHash(){ try{ const h = '#' + S.view; if(location.hash !== h) history.replaceState(null, '', h); }catch(e){} }
-  function readHash(){ const h = (location.hash || '').slice(1); if(['finished', 'fridge', 'whiskey', 'bourbon'].includes(h)) S.view = h; }
+  const VIEWS = ['fridge', 'finished', 'whiskey', 'bourbon'];
+  function readHash(){ const h = (location.hash || '').slice(1); if(VIEWS.includes(h)) S.view = h; }
   window.addEventListener('hashchange', () => { readHash(); S.type = 'all'; renderAll(); });
 
-  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
-    if(S.view === t.dataset.view) return;
-    S.view = t.dataset.view; S.type = 'all'; S.wkind = 'all'; S.wregion = 'all'; S.placing = null; S.confirmRemove = null; setHash(); renderAll();
-  }));
+  // The tabs are links, shared with the club and spice pages. Here the fridge, finished, whiskey and bourbon ones switch
+  // views in place (Wine goes back to whichever of fridge/finished was last open); club and spices load their pages.
+  document.addEventListener('click', e => {
+    const a = e.target.closest('#apptabs a[data-view], #wineTabs a[data-view]');
+    if(!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const v = a.dataset.view === 'wine' ? (S.lastWine || 'fridge') : a.dataset.view;
+    if(!VIEWS.includes(v)) return;
+    e.preventDefault();
+    if(S.view === v) return;
+    S.view = v; S.type = 'all'; S.wkind = 'all'; S.wregion = 'all'; S.placing = null; S.confirmRemove = null; setHash(); renderAll();
+  });
   $('#addBtn').addEventListener('click', () => { if(spiritView()) openWSheet('add'); else openSheet('add'); });
   $('#refreshBtn').addEventListener('click', () => { if(S.phase === 'ready'){ if(MAP.failed) loadLeaflet().then(scheduleRender, () => {}); refresh(false); } else start(); });
   $('#settingsBtn').addEventListener('click', openSettings);

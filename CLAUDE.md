@@ -7,15 +7,16 @@ Chad and Nadia's home inventory apps: the fridge page (with Whiskey and Bourbon 
 | | |
 |---|---|
 | App repo (public, GitHub Pages) | `clwesterl/fridge`, served at https://clwesterl.github.io/fridge/ |
-| Fridge page | `index.html`: tabs In the fridge (6 × 3 fridge map + bottle cards), Finished, Whiskey (distillery map + whiskey cards, no slots), and Bourbon (American whiskey cards grouped by brand, no map yet). Hash routes `#fridge` `#finished` `#whiskey` `#bourbon` |
-| Club page | `club.html`, Sunshine Wine Club monthly pickups |
-| Spices page | `spices.html`: the spices, one section per shelf (cabinet Middle and Lower, then Stove Left and Stove, the jars by the stove), linked from the fridge page's top bar |
+| Tabs | Every page has the same app tabs at the top: **Wine · Whiskey · Bourbon · Spices**. Wine has subtabs **In the fridge · Finished · Sunshine Wine Club**; Whiskey and Bourbon have **On the shelf · Finished** in the same row. The tabs are links, so they work across pages |
+| Fridge page | `index.html`: Wine › In the fridge (6 × 3 fridge map + bottle cards) and Finished, Whiskey (distillery map + whiskey cards, no slots), and Bourbon (American whiskey cards grouped by brand, no map yet). Hash routes `#fridge` `#finished` `#whiskey` `#bourbon`; on this page those tabs switch in place |
+| Club page | `club.html`: Wine › Sunshine Wine Club, the monthly pickups |
+| Spices page | `spices.html`: the Spices tab, one section per shelf (cabinet Middle and Lower, then Stove Left and Stove, the jars by the stove). Title "Spice" green, "Shelves" red (`--title-green`, `--title-red`) |
 | Data repo (private) | `clwesterl/fridge-data`: `fridge.json` (wine and whiskey), `club.json`, `spices.json`, `labels/*.jpg`, `cards/*.jpg` |
 | Maps | Leaflet 1.9.4 vendored in `vendor/leaflet/` (official release zip; loaded only when the Whiskey tab or its sheet opens). Tiles: OpenStreetMap's standard tiles (`tile.openstreetmap.org`, no key; follow its tile usage policy: keep the attribution, no pre-fetching, no restrictive Referrer-Policy), muted with a CSS filter and inverted for dark mode. CARTO's basemaps were used first but have required an API key since Sept 25, 2026. Distillery search in the sheet: OpenStreetMap Nominatim, only when someone taps Find |
 
-- Single-file HTML/CSS/JS, no build step. Both pages read and write the data repo through the **GitHub Contents
+- Single-file HTML/CSS/JS, no build step. All three pages read and write the data repo through the **GitHub Contents
   API** with a **fine-grained token** (Contents: read and write on `fridge-data`).
-- Per-browser settings in `localStorage` (shared by both pages, same origin): `fridge_token`, `fridge_person`
+- Per-browser settings in `localStorage` (shared by all three pages, same origin): `fridge_token`, `fridge_person`
   (`chad` | `nadia`), and optional overrides `fridge_owner` / `fridge_repo`. On first run the fridge page borrows
   `mm_token` (Movie Months) or `twospins_token` if one of them already works on `fridge-data`, so a device that
   has those apps set up needs no pasting. The club page uses whatever the fridge page set up.
@@ -214,6 +215,11 @@ those bottles also go in the fridge, add them to `fridge.json` too.
   `tools/tile.png` and a fake Nominatim answer, and exercises the region filter, pin taps, level, rating,
   finish, and the add sheet's distillery finder.
 - Keep the three pages' GitHub layer in sync (`ghGetJSON`, `ghPut`, `commit`/`drain`, the localStorage keys).
+- Keep the tabs in sync too: the `#apptabs` markup and its CSS block are the same on all three pages, and the
+  `#wineTabs` markup on `index.html` and `club.html` (only `aria-current` differs). The checker compares them.
+  Subtab counts for the other page come from `localStorage.fridge_counts` (`{fridge, finished, club}`), which each
+  page updates after loading, so a count can lag until that page is opened.
+- Header width (1180px), title size and summary spacing match on all pages so the tabs don't jump between them.
 - Lessons already learned: a generic class like `empty` collided with `.slot.empty` and stretched the map (slots
   are now `.vacant`); a % width plus `aspect-ratio` inside grid/flex gives bad heights; decode base64 with
   `TextDecoder`, never bare `atob`, or accented names break; and read UTC ISO timestamps as dates through

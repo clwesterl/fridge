@@ -60,7 +60,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--bod
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 [hidden]{display:none!important}
 img{max-width:100%}
-.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--accent)}
@@ -68,17 +68,32 @@ a{color:var(--accent)}
 
 /* Masthead */
 .topnav{display:flex;justify-content:flex-end;align-items:center;gap:6px;padding-top:14px;min-height:46px}
-.navlink{font-size:13.5px;font-weight:500;text-decoration:none;padding:6px 10px;border-radius:8px;margin-right:auto}
-.navlink:hover{background:var(--accent-soft)}
+/* App tabs: the same four on every page (Wine, Whiskey, Bourbon, Spices). Keep this block and the #apptabs markup
+   the same on index.html, club.html and spices.html (the checker compares them). */
+.apptabs{display:flex;gap:2px;margin-right:auto;padding:3px;border-radius:11px;background:var(--sunk)}
+.apptabs a{font-size:13.5px;font-weight:500;line-height:1.3;text-decoration:none;color:var(--muted);padding:5px 11px;border-radius:8px;white-space:nowrap}
+.apptabs a:hover{color:var(--ink)}
+.apptabs a[aria-current="page"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(42,26,33,.06)}
+@media (prefers-color-scheme:dark){ .apptabs a[aria-current="page"]{background:var(--line);box-shadow:none} }
+@media (max-width:400px){ .apptabs a{padding:5px 8px;font-size:13px} }
+/* Wine subtabs, on the fridge page and the club page: In the fridge, Finished, Sunshine Wine Club (keep in sync) */
+.tabbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:22px}
+.tab{text-decoration:none;padding:10px 0 11px;font-size:15px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;gap:8px;align-items:baseline}
+.tab:hover{color:var(--ink)}
+.tab .n{font:500 12px/1 var(--mono)}
+.tab .cap1{text-transform:none}
+.tab[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+@media (max-width:520px){ .tabs{gap:16px} .tab .long{display:none} .tab .cap1{text-transform:uppercase} }
 .iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:9px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
 .iconbtn:hover{color:var(--ink);border-color:var(--muted)}
 .iconbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .iconbtn.spin svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .mast{padding-block:10px 8px}
-h1{margin:0;font:500 clamp(34px,6vw,56px)/1.05 var(--display);letter-spacing:-.01em;text-wrap:balance}
+h1{margin:0;font:500 clamp(32px,5.5vw,52px)/1.05 var(--display);letter-spacing:-.01em;text-wrap:balance}
 h1 em{font-style:italic;color:var(--accent)}
-.summary{margin:12px 0 0;color:var(--muted);font-variant-numeric:tabular-nums}
+.summary{margin:10px 0 0;color:var(--muted);font-variant-numeric:tabular-nums}
 .summary b{color:var(--ink);font-weight:600}
 
 .shelf{margin-top:22px;border-bottom:2px solid var(--ink);padding-bottom:0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 10px;min-height:20px}
@@ -227,13 +242,25 @@ mark{background:transparent;color:inherit;text-decoration:underline;text-decorat
 <body>
 
 <nav class="topnav wrap" aria-label="App">
-  <a class="navlink" href="index.html">← Wine &amp; Sake Fridge</a>
+  <div class="apptabs" id="apptabs">
+    <a href="index.html#fridge" data-app="wine" data-view="wine" aria-current="page">Wine</a>
+    <a href="index.html#whiskey" data-app="whiskey" data-view="whiskey">Whiskey</a>
+    <a href="index.html#bourbon" data-app="bourbon" data-view="bourbon">Bourbon</a>
+    <a href="spices.html" data-app="spices">Spices</a>
+  </div>
   <button type="button" class="iconbtn" id="refreshBtn" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
 </nav>
 
 <header class="mast wrap">
   <h1>Sunshine <em>Wine Club</em></h1>
   <p class="summary" id="summary">Loading the wine list…</p>
+  <div class="tabbar">
+    <nav class="tabs" id="wineTabs" aria-label="Wine">
+      <a class="tab" href="index.html#fridge" data-view="fridge"><span><span class="long">In the </span><span class="cap1">f</span>ridge</span> <span class="n" id="nFridge"></span></a>
+      <a class="tab" href="index.html#finished" data-view="finished">Finished <span class="n" id="nFinished"></span></a>
+      <a class="tab" href="club.html" data-view="club" aria-current="page"><span><span class="long">Sunshine </span>Wine Club</span> <span class="n" id="nClub"></span></a>
+    </nav>
+  </div>
   <div class="shelf" id="shelf" aria-label="Every bottle, newest pickup first"></div>
   <p class="shelf-key" id="shelfKey" hidden><span><i class="k-full"></i>In the rack</span><span><i class="k-open"></i>Opened</span><span><i class="k-done"></i>Finished</span></p>
 </header>
@@ -281,6 +308,12 @@ mark{background:transparent;color:inherit;text-decoration:underline;text-decorat
   const EMPTY = {version:1, months:{}, wines:{}, tastings:{}};
   const LS = {token:'fridge_token', owner:'fridge_owner', repo:'fridge_repo', person:'fridge_person', view:'club_view'};
   function cfgGet(k, d){ try{ const v = localStorage.getItem(LS[k] || k); return v == null || v === '' ? d : v; }catch(e){ return d; } }
+  // Counts on the Wine subtabs. Each page saves its own after loading, so the club page can show the fridge's and back.
+  function navCounts(mine){
+    let c = {}; try{ c = JSON.parse(localStorage.getItem('fridge_counts') || '{}') || {}; }catch(e){}
+    if(mine && Object.keys(mine).some(k => c[k] !== mine[k])){ Object.assign(c, mine); try{ localStorage.setItem('fridge_counts', JSON.stringify(c)); }catch(e){} }
+    return c;
+  }
   function cfgSet(k, v){ try{ if(v == null || v === '') localStorage.removeItem(LS[k] || k); else localStorage.setItem(LS[k] || k, v); }catch(e){} }
   const gh = () => ({token:cfgGet('token',''), owner:cfgGet('owner','clwesterl'), repo:cfgGet('repo','fridge-data')});
 
@@ -430,7 +463,11 @@ mark{background:transparent;color:inherit;text-decoration:underline;text-decorat
   /* ================= render ================= */
   let queued = false;
   function scheduleRender(){ if(queued) return; queued = true; setTimeout(() => { queued = false; renderAll(); }, 0); }
-  function renderAll(){ renderSummary(); renderShelf(); renderChips(); renderList(); hydrateImages(); $('#refreshBtn').classList.toggle('spin', S.phase === 'loading' || S.pending.length > 0); }
+  function renderTabs(){
+    const ready = S.phase === 'ready', nc = navCounts(ready ? {club:S.wines.size} : null);
+    $('#nFridge').textContent = nc.fridge ?? ''; $('#nFinished').textContent = nc.finished ?? ''; $('#nClub').textContent = nc.club ?? '';
+  }
+  function renderAll(){ renderTabs(); renderSummary(); renderShelf(); renderChips(); renderList(); hydrateImages(); $('#refreshBtn').classList.toggle('spin', S.phase === 'loading' || S.pending.length > 0); }
 
   function renderSummary(){
     const el = $('#summary');
