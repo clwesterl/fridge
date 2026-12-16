@@ -10,7 +10,7 @@ Chad and Nadia's home inventory apps: the fridge page (with Whiskey and Bourbon 
 | Tabs | Every page has the same app tabs at the top: **Wine · Whiskey · Bourbon · Spices**. Wine has subtabs **In the fridge · Finished · Sunshine Wine Club**; Whiskey and Bourbon have **On the shelf · Finished** in the same row. The tabs are links, so they work across pages |
 | Fridge page | `index.html`: Wine › In the fridge (6 × 3 fridge map + bottle cards) and Finished, Whiskey (distillery map + whiskey cards, no slots), and Bourbon (American whiskey cards grouped by brand, no map yet). Hash routes `#fridge` `#finished` `#whiskey` `#bourbon`; on this page those tabs switch in place |
 | Club page | `club.html`: Wine › Sunshine Wine Club, the monthly pickups |
-| Spices page | `spices.html`: the Spices tab, one section per shelf (cabinet Middle and Lower, then Stove Left and Stove, the jars by the stove). Title "Spice" green, "Shelves" red (`--title-green`, `--title-red`) |
+| Spices page | `spices.html`: the Spices tab, one section per shelf (Middle and Lower, then Stove Left and Stove by the stove, then Cabinet). Title "Spice" green, "Shelves" red (`--title-green`, `--title-red`) |
 | Data repo (private) | `clwesterl/fridge-data`: `fridge.json` (wine and whiskey), `club.json`, `spices.json`, `labels/*.jpg`, `cards/*.jpg` |
 | Maps | Leaflet 1.9.4 vendored in `vendor/leaflet/` (official release zip; loaded only when the Whiskey tab or its sheet opens). Tiles: OpenStreetMap's standard tiles (`tile.openstreetmap.org`, no key; follow its tile usage policy: keep the attribution, no pre-fetching, no restrictive Referrer-Policy), muted with a CSS filter and inverted for dark mode. CARTO's basemaps were used first but have required an API key since Sept 25, 2026. Distillery search in the sheet: OpenStreetMap Nominatim, only when someone taps Find |
 
@@ -140,7 +140,7 @@ is labeled with its distillery and the legend chips filter (tap Islay → only I
 
 - One entry per jar (two jars of the same spice are two entries; tell them apart with `note`, e.g. "1.1 oz jar").
   Id `sp-<slug(name)>-<4 random>`.
-- `shelf`: `middle` | `lower` (the cabinet, top to bottom) | `stove-left` | `stove` (by the stove). `SHELVES` in `spices.html` lists
+- `shelf`: `middle` | `lower` (top to bottom) | `stove-left` | `stove` (by the stove) | `cabinet` (added Dec 16, 2026). `SHELVES` in `spices.html` lists
   them in display order; add a row there for a new shelf. New jars default to `lower` (`DEFAULT_SHELF`).
 - `name` as the label words it (Penzeys style "Onion, Granulated White"); `brand` the maker. For Burlap & Barrel
   collabs (Razza, Sohla + Ham, Root) the brand is Burlap & Barrel and the collab goes in `note`.
