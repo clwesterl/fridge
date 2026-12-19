@@ -318,6 +318,45 @@ const server = http.createServer((req, res) => {
       await ph.ctx.close();
     }
   }
+  // 10. linked club bottles (clubId): a change on either page lands in the other page's file too
+  {
+    const J = f => JSON.parse(readData(f).toString('utf8'));
+    const linked = Object.entries(J('fridge.json').bottles).filter(([, b]) => b.clubId && b.status === 'in' && b.slot);
+    const clubSt = id => { const w = J('club.json').wines[id] || {}; return `${w.status}/${w.finishedOn || '-'}`; };
+    const fridgeSt = id => { const b = J('fridge.json').bottles[id]; return `${b.status}/${b.slot || '-'}/${b.opened ? 'open' : 'sealed'}`; };
+    if(linked.length < 2) console.log('club sync: needs two linked bottles in slots, found', linked.length);
+    else {
+      const [[idA, a], [idB, b]] = linked, out = [];
+      let {p, errs, ctx} = await newPage(1280, 1100, 'light', true);
+      await p.goto(base + 'index.html'); await p.waitForSelector('.slot.full');
+      out.push(`fridge page, ${idA}: club before ${clubSt(a.clubId)}`);
+      await p.click(`[data-slot="${a.slot}"]`); await p.waitForTimeout(300);
+      await p.click('.item.open [data-act="finish"]'); await p.waitForTimeout(1200);
+      out.push(`  finish → club ${clubSt(a.clubId)}`);
+      await p.click('#toast button'); await p.waitForTimeout(1200);
+      out.push(`  undo → club ${clubSt(a.clubId)}, fridge ${fridgeSt(idA)}`);
+      await p.click(`[data-slot="${a.slot}"]`); await p.waitForTimeout(300);
+      await p.click('.item.open [data-act="opened"]'); await p.waitForTimeout(1200);
+      out.push(`  opened → club ${clubSt(a.clubId)}`);
+      await p.click('.item.open [data-act="opened"]'); await p.waitForTimeout(1200);
+      out.push(`  unmark open → club ${clubSt(a.clubId)}`);
+      await report('club-sync-fridge', errs, p); await ctx.close();
+      ({p, errs, ctx} = await newPage(1280, 1100, 'light', true));
+      await p.goto(base + 'club.html'); await p.waitForSelector('.wine');
+      out.push(`club page, ${b.clubId}: fridge before ${fridgeSt(idB)}`);
+      for(const v of ['finished', 'opened', 'rack']){
+        await p.click(`[data-act="status"][data-id="${b.clubId}"][data-v="${v}"]`); await p.waitForTimeout(1200);
+        out.push(`  ${v} → fridge ${fridgeSt(idB)}, club ${clubSt(b.clubId)}`);
+      }
+      const nSync = puts.filter(m => m.endsWith('(from the club page)')).length;
+      const other = Object.keys(J('club.json').wines).find(id => !Object.values(J('fridge.json').bottles).some(x => x.clubId === id));
+      const st = J('club.json').wines[other].status === 'finished' ? 'rack' : 'finished';
+      await p.click(`[data-act="status"][data-id="${other}"][data-v="${st}"]`); await p.waitForTimeout(1200);
+      out.push(`  unlinked ${other} → ${st}: fridge writes ${puts.filter(m => m.endsWith('(from the club page)')).length - nSync} (want 0)`);
+      await report('club-sync-club', errs, p); await ctx.close();
+      console.log('club sync:\n' + out.join('\n'));
+    }
+  }
   console.log('writes:', puts);
   for(const [k, v] of mem){ if(k.endsWith('.json')){ const d = JSON.parse(v.toString()); if(d.spices){ console.log(k, 'spices:', Object.keys(d.spices).length); continue; } console.log(k, 'bottles:', Object.keys(d.bottles || {}).length, 'spiritBottles:', Object.keys(d.spiritBottles || {}).length, 'tastings:', JSON.stringify(d.tastings), 'spiritTastings:', JSON.stringify(d.spiritTastings)); } }
   const fin = mem.get('fridge.json') && JSON.parse(mem.get('fridge.json').toString());

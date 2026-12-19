@@ -672,16 +672,17 @@ mark{background:transparent;color:inherit;text-decoration:underline;text-decorat
   function rebuildLocal(){
     S.doc = clone(S.server ? S.server.doc : EMPTY);
     ['months','wines','tastings'].forEach(k => { if(!S.doc[k] || typeof S.doc[k] !== 'object') S.doc[k] = {}; });
-    S.pending.forEach(p => { try{ p.mutate(S.doc); }catch(e){} });
+    S.pending.forEach(p => { if(p.path === DATA_PATH) try{ p.mutate(S.doc); }catch(e){} });
     syncFromDoc();
   }
   let draining = false;
-  function commit(message, mutate){
-    const item = {message:myName() + ': ' + message, mutate};
+  // path: this page's file by default. A linked club bottle also writes the other page's file (see syncClub /
+  // syncFridge); that file is read fresh each time, and the write is skipped when the mutate returns false.
+  function commit(message, mutate, path){
+    const item = {message:myName() + ': ' + message, mutate, path:path || DATA_PATH};
     let resolve; item.done = new Promise(r => { resolve = r; }); item.resolve = resolve;
     S.pending.push(item);
-    try{ mutate(S.doc); }catch(e){}
-    syncFromDoc(); scheduleRender();
+    if(item.path === DATA_PATH){ try{ mutate(S.doc); }catch(e){} syncFromDoc(); scheduleRender(); }
     drain();
     return item.done;
   }
@@ -689,22 +690,26 @@ mark{background:transparent;color:inherit;text-decoration:underline;text-decorat
     if(draining) return;
     draining = true;
     while(S.pending.length){
-      const item = S.pending[0];
+      const item = S.pending[0], own = item.path === DATA_PATH;
       let ok = false, err = null;
       for(let attempt = 0; attempt < 4 && !ok; attempt++){
         try{
-          if(attempt > 0 || !S.server) S.server = (await ghGetJSON(DATA_PATH)) || {doc:clone(EMPTY), sha:null};
-          const next = clone(S.server.doc);
-          ['months','wines','tastings'].forEach(k => { if(!next[k] || typeof next[k] !== 'object') next[k] = {}; });
-          item.mutate(next);
-          const sha = await ghPut(DATA_PATH, strToB64(JSON.stringify(next, null, 1)), S.server.sha, item.message);
-          S.server = {doc:next, sha};
+          let cur = own ? S.server : null;
+          if(attempt > 0 || !cur) cur = await ghGetJSON(item.path);
+          if(!cur && !own){ ok = true; break; }
+          cur = cur || {doc:clone(EMPTY), sha:null};
+          if(own) S.server = cur;
+          const next = clone(cur.doc);
+          if(own) ['months','wines','tastings'].forEach(k => { if(!next[k] || typeof next[k] !== 'object') next[k] = {}; });
+          if(item.mutate(next) === false && !own){ ok = true; break; }
+          const sha = await ghPut(item.path, strToB64(JSON.stringify(next, null, 1)), cur.sha, item.message);
+          if(own) S.server = {doc:next, sha};
           ok = true;
         }catch(e){ err = e; if(!(e && e.code === 'conflict')) break; }
       }
       S.pending.shift();
-      if(!ok){ if(err && err.code === 'forbidden') S.readOnly = true; toast('Not saved. ' + errText(err), true); }
-      else toast('Saved');
+      if(!ok){ if(err && err.code === 'forbidden') S.readOnly = true; toast((own ? 'Not saved. ' : 'Not updated on the fridge page. ') + errText(err), true); }
+      else if(own){ toast('Saved'); }
       item.resolve(ok);
       rebuildLocal(); scheduleRender();
     }
@@ -723,6 +728,34 @@ mark{background:transparent;color:inherit;text-decoration:underline;text-decorat
   function writeWine(id, patch, what){
     const w = S.wines.get(id) || {};
     commit(`${what} ${wineTitle(w)}`, doc => { if(doc.wines[id]) Object.assign(doc.wines[id], patch); });
+    if(['status', 'openedOn', 'finishedOn'].some(k => k in patch)) syncFridge(id, Object.assign({}, w, patch), `${what} ${wineTitle(w)}`);
+  }
+  /* A fridge bottle with clubId = this wine's id is the same bottle. Status and date changes here carry over to it:
+     Finished takes it out of its slot (keeping lastSlot), In the rack / Opened put it back if that slot is still free.
+     Wines with no linked bottle change nothing in fridge.json. The fridge page does the reverse (syncClub there). */
+  const FRIDGE_PATH = 'fridge.json';
+  function syncFridge(id, w, message){
+    const st = w.status || 'rack';
+    commit(message + ' (from the club page)', doc => {
+      const bs = doc.bottles || {}; let changed = false;
+      for(const [bid, b] of Object.entries(bs)){
+        if(b.clubId !== id) continue;
+        const before = JSON.stringify(b);
+        if(st === 'finished'){
+          if(b.status !== 'finished') Object.assign(b, {status:'finished', lastSlot:b.slot || b.lastSlot || '', slot:'', opened:false});
+          b.finishedOn = w.finishedOn || b.finishedOn || today();
+        } else {
+          if(b.status === 'finished'){
+            const taken = new Set(Object.entries(bs).filter(([k, x]) => k !== bid && x.status === 'in' && x.slot).map(([, x]) => x.slot));
+            Object.assign(b, {status:'in', slot:b.lastSlot && !taken.has(b.lastSlot) ? b.lastSlot : '', finishedOn:''});
+          }
+          b.opened = st === 'opened';
+          if(st === 'opened') b.openedOn = w.openedOn || b.openedOn || today();
+        }
+        if(JSON.stringify(b) !== before) changed = true;
+      }
+      return changed;
+    }, FRIDGE_PATH);
   }
   function saveMine(id, patch, what){
     if(!S.me) return;
@@ -753,6 +786,7 @@ mark{background:transparent;color:inherit;text-decoration:underline;text-decorat
       const patch = {status:v};
       if(v === 'opened' && !w.openedOn) patch.openedOn = today();
       if(v === 'finished' && !w.finishedOn) patch.finishedOn = today();
+      if(v !== 'finished' && w.finishedOn) patch.finishedOn = '';   // so finishing again stamps that day, not the old one
       writeWine(id, patch, v === 'rack' ? 'back in the rack:' : v === 'opened' ? 'opened' : 'finished');
     }
     else if(act === 'again'){ const w = S.wines.get(id); if(w) writeWine(id, {buyAgain: !w.buyAgain}, w.buyAgain ? 'unmark buy again:' : 'buy again:'); }

@@ -1584,19 +1584,20 @@ path.pin.dim{opacity:.22}
   }
   function rebuildLocal(){
     S.doc = ensureKeys(clone(S.server ? S.server.doc : EMPTY));
-    S.pending.forEach(p => { try{ p.mutate(S.doc); }catch(e){} });
+    S.pending.forEach(p => { if(p.path === DATA_PATH) try{ p.mutate(S.doc); }catch(e){} });
     syncFromDoc();
   }
 
   /* Every change is a function on the JSON document. It is applied here at once, then written to GitHub in order:
      apply to the latest server copy, PUT with its sha, and on a conflict re-read and apply again. */
   let draining = false;
-  function commit(message, mutate){
-    const item = {message:myName() + ': ' + message, mutate};
+  // path: this page's file by default. A linked club bottle also writes the other page's file (see syncClub /
+  // syncFridge); that file is read fresh each time, and the write is skipped when the mutate returns false.
+  function commit(message, mutate, path){
+    const item = {message:myName() + ': ' + message, mutate, path:path || DATA_PATH};
     let resolve; item.done = new Promise(r => { resolve = r; }); item.resolve = resolve;
     S.pending.push(item);
-    try{ mutate(S.doc); }catch(e){}
-    syncFromDoc(); scheduleRender();
+    if(item.path === DATA_PATH){ try{ mutate(S.doc); }catch(e){} syncFromDoc(); scheduleRender(); }
     drain();
     return item.done;
   }
@@ -1604,26 +1605,25 @@ path.pin.dim{opacity:.22}
     if(draining) return;
     draining = true;
     while(S.pending.length){
-      const item = S.pending[0];
+      const item = S.pending[0], own = item.path === DATA_PATH;
       let ok = false, err = null;
       for(let attempt = 0; attempt < 4 && !ok; attempt++){
         try{
-          if(attempt > 0 || !S.server) S.server = (await ghGetJSON(DATA_PATH)) || {doc:clone(EMPTY), sha:null};
-          const next = ensureKeys(clone(S.server.doc));
-          item.mutate(next);
-          const sha = await ghPut(DATA_PATH, strToB64(JSON.stringify(next, null, 1)), S.server.sha, item.message);
-          S.server = {doc:next, sha};
+          let cur = own ? S.server : null;
+          if(attempt > 0 || !cur) cur = await ghGetJSON(item.path);
+          if(!cur && !own){ ok = true; break; }
+          cur = cur || {doc:clone(EMPTY), sha:null};
+          if(own) S.server = cur;
+          const next = clone(cur.doc);
+          if(own) ensureKeys(next);
+          if(item.mutate(next) === false && !own){ ok = true; break; }
+          const sha = await ghPut(item.path, strToB64(JSON.stringify(next, null, 1)), cur.sha, item.message);
+          if(own) S.server = {doc:next, sha};
           ok = true;
-        }catch(e){
-          err = e;
-          if(!(e && e.code === 'conflict')) break;
-        }
+        }catch(e){ err = e; if(!(e && e.code === 'conflict')) break; }
       }
       S.pending.shift();
-      if(!ok){
-        if(err && err.code === 'forbidden') S.readOnly = true;
-        toast('Not saved. ' + errText(err), {err:true});
-      }
+      if(!ok){ if(err && err.code === 'forbidden') S.readOnly = true; toast((own ? 'Not saved. ' : 'Not updated on the club page. ') + errText(err), {err:true}); }
       item.resolve(ok);
       rebuildLocal(); scheduleRender();
     }
@@ -1659,7 +1659,26 @@ path.pin.dim{opacity:.22}
     saveMine(key, {note:v}, 'note on', sc);
   }
   function patchBottle(id, patch, message){
-    return commit(message, doc => { if(doc.bottles[id]) Object.assign(doc.bottles[id], patch); });
+    const b = S.bottles.get(id);
+    const done = commit(message, doc => { if(doc.bottles[id]) Object.assign(doc.bottles[id], patch); });
+    if(b && b.clubId && ['status', 'opened', 'openedOn', 'finishedOn'].some(k => k in patch)) syncClub(Object.assign({}, b, patch), message);
+    return done;
+  }
+  /* Sunshine Wine Club bottles carry clubId, the wine's id in club.json. Opening, finishing, putting back or undoing
+     here sets the same status on the club page; the club page does the reverse for this file (syncFridge there). */
+  const CLUB_PATH = 'club.json';
+  function clubPatchFor(b){
+    if(b.status === 'finished') return Object.assign({status:'finished', finishedOn:b.finishedOn || today()}, b.openedOn ? {openedOn:b.openedOn} : {});
+    if(b.opened) return {status:'opened', openedOn:b.openedOn || today(), finishedOn:''};
+    return {status:'rack', finishedOn:''};
+  }
+  function syncClub(b, message){
+    const id = b.clubId, patch = clubPatchFor(b);
+    commit(message + ' (from the fridge page)', doc => {
+      const w = doc.wines && doc.wines[id]; if(!w) return false;
+      const before = JSON.stringify(w); Object.assign(w, patch);
+      return JSON.stringify(w) !== before;
+    }, CLUB_PATH);
   }
 
   function finishBottle(id){

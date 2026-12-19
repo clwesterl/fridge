@@ -72,6 +72,7 @@ The three `spirit*` collections are the Whiskey and Bourbon tabs (below). The pa
 | `opened`, `openedOn` | bool, date |
 | `addedOn`, `finishedOn` | `YYYY-MM-DD`, America/Phoenix; `lastSlot` kept when finished so "Put back" works |
 | `purchasedOn`, `purchasedFrom` | optional; Chad and Nadia fill these in |
+| `clubId` | Sunshine Wine Club bottles only: the wine's id in `club.json`. Links the two records (below) |
 
 **wineKey** = `slug(producer + " " + name)`: NFD-fold accents, lowercase, non-alphanumerics → `-`, trim, max
 120. It must match `wineKeyFor()` in `index.html` so "Bought it again" reuses the card and the counter.
@@ -187,7 +188,14 @@ Same steps, with these differences:
   1–2 sentence summary) and a Sources list.
 
 Club wines going into the fridge reuse the club card's notes: `source: "club"`,
-`sourceNote: "Notes from the Sunshine Wine Club card, <Month YYYY>"`.
+`sourceNote: "Notes from the Sunshine Wine Club card, <Month YYYY>"`, and the bottle gets `clubId` = the club wine's id.
+
+**Linked club bottles.** A fridge bottle with `clubId` and its `club.json` wine are the same bottle, kept in step by
+the pages: on the fridge page, finishing, putting back, undo and the opened toggle (`patchBottle` → `syncClub`) set the
+club status (`finished` / `opened` / `rack`) and dates; on the club page, a status or date change (`writeWine` →
+`syncFridge`) finishes the bottle (slot → `lastSlot`) or puts it back (into `lastSlot` if free) and sets `opened`.
+Each sync is its own commit to the other file, message ending "(from the fridge page)" / "(from the club page)".
+A "Bought it again" bottle has no `clubId`, so it doesn't sync. When editing by hand, change both files.
 
 ## Adding spices from shelf photos
 
@@ -213,8 +221,12 @@ those bottles also go in the fridge, add them to `fridge.json` too.
   open/rate/finish/add and the club status toggle, and saves light/dark, desktop/phone screenshots. Read the PNGs.
   For the Whiskey tab it injects a dozen test whiskies in memory (real data untouched), serves a blank map tile from
   `tools/tile.png` and a fake Nominatim answer, and exercises the region filter, pin taps, level, rating,
-  finish, and the add sheet's distillery finder.
+  finish, and the add sheet's distillery finder. It also checks the tabs match on every page and that a linked club
+  bottle's change on either page lands in the other file.
 - Keep the three pages' GitHub layer in sync (`ghGetJSON`, `ghPut`, `commit`/`drain`, the localStorage keys).
+  `commit(message, mutate, path)` takes an optional path; the fridge and club pages use it to write each other's
+  file for linked club bottles (read fresh, skipped when the mutate returns `false`). Pending items for another
+  file are never replayed onto the page's own doc.
 - Keep the tabs in sync too: the `#apptabs` markup and its CSS block are the same on all three pages, and the
   `#wineTabs` markup on `index.html` and `club.html` (only `aria-current` differs). The checker compares them.
   Subtab counts for the other page come from `localStorage.fridge_counts` (`{fridge, finished, club}`), which each
